@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090b1c">
+<title>TIME ECHO BY TAJ</title>
+<style>
+:root{--bg:#090b1c;--panel:#11162d;--cyan:#67e8f9;--violet:#a78bfa;--muted:#a5aecb}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f4f6ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 10%,#202653 0%,#0b1025 45%,#060813 100%)}
+#app{width:min(100vw,1100px);height:min(100dvh,760px);position:relative;display:flex;flex-direction:column;padding:12px;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px}
+.brand{font-weight:900;letter-spacing:.16em;font-size:clamp(14px,3vw,21px)}.brand span{color:var(--cyan)}.by{font-size:10px;color:var(--muted);letter-spacing:.22em}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.pill{background:#151c38;border:1px solid #303b67;border-radius:999px;padding:7px 11px;font-size:12px;color:#dbeafe}
+#stage{position:relative;flex:1;min-height:250px;border:1px solid #303b67;border-radius:18px;overflow:hidden;background:#080d20;box-shadow:0 18px 60px #0008}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#080b1deF,#101633eF);padding:20px;text-align:center}
+.card{width:min(480px,100%);padding:28px 22px;border:1px solid #58658f88;border-radius:22px;background:linear-gradient(145deg,#1a2244ee,#0d1229ee);box-shadow:0 20px 70px #0009}
+h1{font-size:clamp(30px,8vw,56px);line-height:1;margin:0;letter-spacing:.12em;text-shadow:0 0 24px #67e8f977}
+.subtitle{color:var(--cyan);letter-spacing:.25em;font-size:11px;font-weight:800;margin:10px 0 20px}
+p{color:#c3cce8;line-height:1.55;font-size:14px}
+button{border:1px solid #7183bb;background:linear-gradient(120deg,#5363a5,#7c55b9);color:white;font-weight:800;border-radius:12px;padding:12px 18px;font-size:14px;cursor:pointer}
+button.secondary{background:#151d3a;border-color:#3b4b7c}button:active{transform:scale(.97)}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px;padding:0 4px}
+#touch{display:none;justify-content:space-between;align-items:center;gap:10px;position:absolute;bottom:14px;left:14px;right:14px;pointer-events:none}
+.pad{display:flex;gap:8px}.touchbtn{pointer-events:auto;width:54px;height:54px;border-radius:16px;background:#192347cc;border:1px solid #8aa2df88;backdrop-filter:blur(8px);font-size:20px;padding:0}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:8px 13px;background:#121a36dd;border:1px solid #6476aa;border-radius:999px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+@media(pointer:coarse){#touch{display:flex}#bottom .desktop{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div><div class="brand">TIME <span>ECHO</span></div><div class="by">A GAME BY TAJ</div></div>
+<div class="hud"><div class="pill" id="levelHud">LEVEL 01</div><div class="pill" id="echoHud">ECHOES 0</div><div class="pill" id="movesHud">MOVES 0</div></div></header>
+<div id="stage"><canvas id="game"></canvas><div id="toast"></div>
+<div class="overlay" id="menu"><div class="card"><div class="by">AN OFFLINE TIME PUZZLE</div><h1>TIME<br><span style="color:#67e8f9">ECHO</span></h1><div class="subtitle">BY TAJ</div><p>Your past self becomes your partner.<br>Record a path, rewind time, then work together to reach the portal.</p><div class="actions"><button id="startBtn">START GAME</button><button class="secondary" id="howBtn">HOW TO PLAY</button></div><p style="font-size:11px;margin-bottom:0">No internet required · Progress saved on this device</p></div></div>
+<div class="overlay" id="how" style="display:none"><div class="card"><h2>HOW TO PLAY</h2><p>Move with <b>← → ↑</b> or A / D / Space. Reach the glowing portal to finish the level.</p><p>Press <b>REWIND</b> to return to the start. Your previous movement becomes a cyan Echo that repeats it. Use the Echo to hold a switch while you reach the exit.</p><p>Each rewind records one Echo. You can create multiple echoes in later puzzles.</p><div class="actions"><button id="backBtn">GOT IT</button></div></div></div>
+<div class="overlay" id="win" style="display:none"><div class="card"><div class="subtitle">TIMELINE RESTORED</div><h2 id="winTitle">LEVEL COMPLETE</h2><p id="winText">Your past and present worked together.</p><div class="actions"><button id="nextBtn">NEXT LEVEL</button><button class="secondary" id="retryBtn">REPLAY</button></div></div></div>
+<div id="touch"><div class="pad"><button class="touchbtn" data-key="left">◀</button><button class="touchbtn" data-key="right">▶</button></div><div class="pad"><button class="touchbtn" data-key="jump">▲</button><button class="touchbtn" data-key="rewind">↶</button></div></div>
+</div>
+<div id="bottom"><span class="desktop">Keyboard: ← → / A D · Jump: Space / ↑ · Rewind: R</span><span>TIME ECHO BY TAJ</span><button class="secondary" id="pauseBtn" style="padding:7px 11px;font-size:11px">PAUSE</button></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=900,H=520,scale=1,level=0,playing=false,paused=false,won=false;
+let player, echoes=[],record=[],moves=0,frame=0,keys={},particles=[],toastTimer=0;
+const levels=[
+ {name:'FIRST FOOTSTEPS',platforms:[[0,455,900,65]],start:[90,400],exit:[790,395],switches:[],blocks:[]},
+ {name:'A SECOND YOU',platforms:[[0,455,900,65],[300,365,170,18]],start:[80,400],exit:[790,395],switches:[[390,347]],blocks:[]},
+ {name:'ECHO BRIDGE',platforms:[[0,455,220,65],[330,455,210,65],[650,455,250,65],[370,355,150,18]],start:[75,400],exit:[790,395],switches:[[250,430]],blocks:[[220,405,110,50]]},
+ {name:'TWO MOMENTS',platforms:[[0,455,900,65],[190,365,140,18],[480,310,150,18]],start:[65,400],exit:[810,395],switches:[[390,430],[690,430]],blocks:[[340,405,90,50],[640,405,70,50]]}
+];
+function resize(){const r=canvas.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(r.width*d);canvas.height=Math.floor(r.height*d);W=r.width;H=r.height;ctx.setTransform(d,0,0,d,0,0)}
+new ResizeObserver(resize).observe(canvas);resize();
+function reset(){const l=levels[level];player={x:l.start[0],y:l.start[1],vx:0,vy:0,w:25,h:34,on:false};echoes=[];record=[];moves=0;won=false;updateHud();$('win').style.display='none';}
+function updateHud(){$('levelHud').textContent='LEVEL '+String(level+1).padStart(2,'0');$('echoHud').textContent='ECHOES '+echoes.length;$('movesHud').textContent='MOVES '+moves}
+function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,1400)}
+function start(){level=0;reset();$('menu').style.display='none';$('how').style.display='none';playing=true;paused=false}
+$('startBtn').onclick=start;$('howBtn').onclick=()=>$('how').style.display='grid';$('backBtn').onclick=()=>$('how').style.display='none';
+$('pauseBtn').onclick=()=>{if(!playing)return;paused=!paused;$('pauseBtn').textContent=paused?'RESUME':'PAUSE';toast(paused?'PAUSED':'RESUMED')};
+$('retryBtn').onclick=()=>{reset();playing=true};$('nextBtn').onclick=()=>{level=(level+1)%levels.length;reset();playing=true};
+function rewind(){if(!playing||paused||record.length<2)return;echoes.push(record.slice());record=[];resetPlayerOnly();updateHud();toast('ECHO CREATED — WORK WITH YOUR PAST SELF')}
+function resetPlayerOnly(){const l=levels[level];player={x:l.start[0],y:l.start[1],vx:0,vy:0,w:25,h:34,on:false};moves=0;updateHud()}
+function keyDown(k){if(k==='left'||k==='right'||k==='jump')keys[k]=true;if(k==='rewind')rewind()}
+function keyUp(k){keys[k]=false}
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','r'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keyDown('left');if(k==='arrowright'||k==='d')keyDown('right');if(k==='arrowup'||k==='w'||k===' ')keyDown('jump');if(k==='r')keyDown('rewind')});
+window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keyUp('left');if(k==='arrowright'||k==='d')keyUp('right');if(k==='arrowup'||k==='w'||k===' ')keyUp('jump')});
+document.querySelectorAll('.touchbtn').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keyDown(k)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keyUp(k)))});
+function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function update(){
+ if(!playing||paused||won)return;frame++;
+ const l=levels[level],old={x:player.x,y:player.y};
+ if(keys.left)player.vx=-3.2;else if(keys.right)player.vx=3.2;else player.vx*=.76;
+ if(keys.jump&&player.on){player.vy=-10.8;player.on=false}
+ player.vy=Math.min(player.vy+.48,12);player.x+=player.vx;player.y+=player.vy;player.on=false;
+ let pbox={x:player.x,y:player.y,w:player.w,h:player.h};
+ for(const p of l.platforms){let r={x:p[0],y:p[1],w:p[2],h:p[3]};if(rectHit(pbox,r)&&player.vy>=0&&old.y+player.h<=r.y+12){player.y=r.y-player.h;player.vy=0;player.on=true;pbox.y=player.y}}
+ for(const b of l.blocks){let r={x:b[0],y:b[1],w:b[2],h:b[3]};if(rectHit(pbox,r)){if(old.x+player.w<=r.x)player.x=r.x-player.w;else if(old.x>=r.x+r.w)player.x=r.x+r.w;else if(old.y+player.h<=r.y){player.y=r.y-player.h;player.vy=0;player.on=true}}}
+ player.x=Math.max(0,Math.min(W-player.w,player.x));if(player.y>H+100){resetPlayerOnly();toast('TIMELINE RESET')}
+ if(Math.abs(player.x-old.x)+Math.abs(player.y-old.y)>0.2){record.push({x:player.x,y:player.y});moves++;if(record.length>1600)record.shift()}
+ // Echoes replay recorded positions relative to stage dimensions.
+ echoes.forEach((path,i)=>{path.index=(path.index||0)+1;if(path.index>=path.length)path.index=0});
+ const activeEchoes=echoes.map(path=>path[Math.min(path.index||0,path.length-1)]).filter(Boolean);
+ // Switches open the exit only while an echo/player stands nearby.
+ let switchOn=l.switches.length===0||l.switches.every(s=>{
+   const check=(x,y)=>Math.abs(x-s[0])<35&&Math.abs(y-s[1])<35;
+   return check(player.x+player.w/2,player.y+player.h)||activeEchoes.some(e=>check(e.x+player.w/2,e.y+player.h));
+ });
+ const ex=l.exit;if(player.x+player.w>ex[0]&&player.x<ex[0]+45&&player.y+player.h>ex[1]-25&&player.y<ex[1]+60&&switchOn){won=true;playing=false;$('winTitle').textContent='LEVEL '+(level+1)+' COMPLETE';$('winText').textContent='You used time itself as your teammate.';$('nextBtn').textContent=level===levels.length-1?'PLAY AGAIN':'NEXT LEVEL';$('win').style.display='grid'}
+ updateHud();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#111a3a');g.addColorStop(1,'#080c1d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // star field and distant time rings
+ for(let i=0;i<65;i++){let x=(i*137+frame*.12)%W,y=(i*71)%Math.max(1,H*.7);ctx.fillStyle=`rgba(140,190,255,${.15+(i%4)*.08})`;ctx.fillRect(x,y,2,2)}
+ ctx.save();ctx.strokeStyle='#5b6ac044';ctx.lineWidth=1;for(let r=45;r<190;r+=35){ctx.beginPath();ctx.arc(W*.78,H*.23,r,0,Math.PI*2);ctx.stroke()}ctx.restore();
+ const l=levels[level]||levels[0];
+ // platforms
+ l.platforms.forEach(p=>{ctx.fillStyle='#202b53';ctx.fillRect(p[0],p[1],p[2],p[3]);ctx.fillStyle='#67e8f9';ctx.fillRect(p[0],p[1],p[2],3);ctx.fillStyle='#344477';for(let x=p[0]+8;x<p[0]+p[2];x+=26)ctx.fillRect(x,p[1]+12,12,2)});
+ l.blocks.forEach(b=>{ctx.fillStyle='#3b315f';ctx.fillRect(...b);ctx.strokeStyle='#a78bfa';ctx.strokeRect(...b)});
+ // switches
+ l.switches.forEach(s=>{ctx.fillStyle='#f0abfc';ctx.shadowColor='#e879f9';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(s[0],s[1],9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0});
+ // exit portal
+ const ex=l.exit;ctx.save();ctx.shadowColor='#67e8f9';ctx.shadowBlur=24;ctx.strokeStyle='#67e8f9';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(ex[0]+22,ex[1]+25,19,29,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#67e8f922';ctx.fill();ctx.restore();
+ // echo trails
+ echoes.forEach((path,i)=>{const idx=path.index||0;const e=path[Math.min(idx,path.length-1)];if(!e)return;ctx.save();ctx.globalAlpha=.58;ctx.shadowColor='#67e8f9';ctx.shadowBlur=18;ctx.fillStyle='#67e8f9';ctx.fillRect(e.x,e.y,25,34);ctx.restore()});
+ // player
+ ctx.save();ctx.shadowColor='#a78bfa';ctx.shadowBlur=18;ctx.fillStyle='#c4b5fd';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#11162d';ctx.fillRect(player.x+15,player.y+8,4,4);ctx.restore();
+ // small label
+ ctx.fillStyle='#b7c5ee';ctx.font='12px system-ui';ctx.fillText(l.name,18,25);
+}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+})();
+</script>
+</body>
+</html>
